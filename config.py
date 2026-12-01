@@ -18,7 +18,7 @@ AWS_PROFILE = required("AWS_PROFILE")
 AWS_REGION = required("AWS_REGION")
 TEMP_PERMISSION_SET = required("TEMP_PERMISSION_SET")
 
-EXCEL_FILE = archivo = Path.home() / os.getenv("EXCEL_FILE")
+EXCEL_FILE = Path.home() / required("EXCEL_FILE")
 SHEET_NAME = os.getenv(
     "SHEET_NAME",
     "Usuarios"

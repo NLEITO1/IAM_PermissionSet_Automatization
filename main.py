@@ -57,20 +57,53 @@ def iniciar(args):
 
         try:
             user_id = ic.user_id(username, group_rows[0]["user_type"])
-            assignments = ic.assignments_for_user(account_id, user_id, group_rows[0]["user_type"])
+            # Permisos que ya vienen registrados en el Excel
+            excel_permissions = [
+                row["permission"].strip()
+                for row in group_rows
+                if row["permission"] and row["permission"].strip()
+            ]
 
-            if not assignments:
-                raise RuntimeError("No tiene ningún Permission Set asignado directamente.")
-
-            original_arns = [a["PermissionSetArn"] for a in assignments]
-            if temp_arn in original_arns and len(original_arns) == 1:
-                raise RuntimeError(
-                    f"El usuario ya tiene el Permission Set temporal '{config.TEMP_PERMISSION_SET}'."
+            if excel_permissions:
+                print(
+                    f" Permisos obtenidos del Excel: {', '.join(excel_permissions)}"
                 )
 
-            original_names = [ic.permission_set_name(arn) for arn in original_arns]
-            
-            print(f"  Permisos detectados en AWS: {', '.join(original_names)}")
+                original_names = excel_permissions
+
+                # Resolver ARN únicamente de los permisos registrados
+                original_arns = [
+                    ic.permission_set_arn(name)
+                    for name in original_names
+                ]
+
+            else:
+                print(" No hay permisos registrados en Excel. Consultando AWS...")
+
+                assignments = ic.assignments_for_user(
+                    account_id,
+                    user_id,
+                    group_rows[0]["user_type"]
+                )
+
+                if not assignments:
+                    raise RuntimeError(
+                        "No tiene ningún Permission Set asignado directamente."
+                    )
+
+                original_arns = [
+                    a["PermissionSetArn"]
+                    for a in assignments
+                ]
+
+                original_names = [
+                    ic.permission_set_name(arn)
+                    for arn in original_arns
+                ]
+
+                print(
+                    f" Permisos detectados en AWS: {', '.join(original_names)}"
+                )
 
             # --- Emparejamiento: primero las filas que YA traen PERMISO escrito ---
             remaining_names = list(original_names)  # copia, para ir "consumiendo"
